@@ -1,0 +1,16 @@
+version: '3.8'
+
+services:
+  api:
+    build: .
+    ports:
+      - "9090:3000"
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - MODEL_NAME=gemini-2.5-flash
+      - MANIM_CMD=python3 -m manim
+      - MANIM_RENDER_QUALITY=pql
+      - MAX_ITERS=5
+      - MANIM_TIMEOUT_MS=60000
+    volumes:
+      - ./runtime:/app/runtime
