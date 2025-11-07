@@ -17,6 +17,10 @@ export class Pipeline {
 
     let currentCode = '';
     for (let iter = 1; iter <= this.config.maxIters; iter++) {
+      console.log(`\n${'='.repeat(60)}`);
+      console.log(`Starting Iteration ${iter}/${this.config.maxIters}`);
+      console.log('='.repeat(60));
+
       const dir = iterDir(this.config.outputDir, iter);
       ensureDir(dir);
 
@@ -51,8 +55,17 @@ export class Pipeline {
       artifacts.push(art);
 
       if (result.success) {
+        console.log(`✓ Iteration ${iter}: SUCCESS`);
         writeText(join(this.config.outputDir, 'SUCCESS.txt'), `Succeeded at iter ${iter}.\nVideo: ${result.videoPath ?? 'Unknown, see media/'}\n`);
         break;
+      } else {
+        console.log(`✗ Iteration ${iter}: FAILED`);
+        if (result.stderr) {
+          console.log(`Error in iteration ${iter}:`);
+          console.log('─'.repeat(60));
+          console.log(result.stderr);
+          console.log('─'.repeat(60));
+        }
       }
     }
 

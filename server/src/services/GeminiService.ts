@@ -19,8 +19,26 @@ export class GeminiService {
 
   async fixManimCode(code: string, error: string, prompt: string): Promise<GenerationResult> {
     const system = this.buildSystemPrompt();
-    const repair = `The previous attempt failed with this Python traceback. Provide a corrected Manim CE script.\n\n` +
-      `Traceback:\n${error}\n\nOriginal user request: ${prompt}\n`;
+
+    const isLatexError = error.includes("'latex'") ||
+                         error.includes("tex_to_svg_file") ||
+                         error.includes("compile_tex") ||
+                         error.includes("DecimalNumber") ||
+                         error.includes("add_coordinates");
+
+    let repair = `The previous attempt failed with this Python traceback. Provide a corrected Manim CE script.\n\n`;
+
+    if (isLatexError) {
+      repair += `IMPORTANT: The error is LaTeX-related. LaTeX is NOT available in this environment.\n` +
+                `You MUST avoid all LaTeX-dependent features:\n` +
+                `- Remove .add_coordinates() calls\n` +
+                `- Replace Tex/MathTex with Text()\n` +
+                `- Replace axis labels with manually positioned Text() objects\n` +
+                `- Use only basic Text() for all text rendering\n\n`;
+    }
+
+    repair += `Traceback:\n${error}\n\nOriginal user request: ${prompt}\n`;
+
     const content = [
       { role: 'user', parts: [{ text: system }] },
       { role: 'user', parts: [{ text: 'Previous code:' }] },
@@ -48,6 +66,16 @@ export class GeminiService {
       '- Avoid network calls, file I/O, and imports beyond manim.',
       '- Ensure code completes under 60 seconds at low quality.',
       '- Use deterministic constructs and sensible defaults.',
+      '',
+      'CRITICAL - LaTeX-free requirements:',
+      '- NEVER use .add_coordinates() method on axes.',
+      '- NEVER use Tex, MathTex, or any LaTeX-based text objects.',
+      '- NEVER use get_x_axis_label() or get_y_axis_label() methods.',
+      '- Use Text() objects only (from manim import Text).',
+      '- For axis labels, manually position Text() objects near axes.',
+      '- Avoid DecimalNumber if it triggers LaTeX rendering.',
+      '- If you need mathematical symbols, use Unicode characters in Text().',
+      '',
       'Return ONLY the Python code in a fenced block.'
     ].join('\n');
   }
